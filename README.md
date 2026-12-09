@@ -1,5 +1,10 @@
 # stream-json-guard
 
+[![npm version](https://img.shields.io/npm/v/stream-json-guard.svg)](https://www.npmjs.com/package/stream-json-guard)
+[![CI](https://github.com/abdosharif/stream-json-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/abdosharif/stream-json-guard/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![Zero Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](./package.json)
+
 **Zero-dependency incremental streaming JSON parser** with **per-field completeness tracking**, **RFC 6902 JSON diffs**, **LLM SSE adapters**, **React hook**, and **Standard Schema** (`Zod`, `Valibot`, `ArkType`) support.
 
 Works identically in **Node.js, Deno, Bun, Cloudflare Workers, Vercel Edge, and Browsers**.
@@ -18,15 +23,19 @@ Most partial JSON parsers only fix syntax so you can call `JSON.parse()` mid-str
 
 ---
 
-## Features
+## Feature Comparison
 
-- **Zero Runtime Dependencies** — pure TypeScript/Web Standards (`TextDecoder`, `ReadableStream`, `AsyncIterable`).
-- **Path-Level Completeness Map (`fields`)** — know whether any path (`"title"`, `"items[0].price"`, `"/items/0/price"`) is `'pending'`, `'streaming'`, or `'complete'`.
-- **One-Time `completedFields` & RFC 6902 `patches`** — trigger side effects or animations *only* when a specific field completes or changes.
-- **LLM Output Extraction & Repair** — strips leading/trailing prose and ` ```json ` markdown fences cleanly, tolerates trailing commas, comments, single quotes, unquoted keys, Python `True`/`False`/`None`, and raw newlines inside strings; prevents truncated escapes (`\`, `\u00`) or incomplete keys from flickering into the UI.
-- **Standard Schema v1 Support** — plug in `Zod`, `Valibot`, `ArkType`, or any `~standard` v1 schema (`schema` + optional `partialSchema`) with full TypeScript inference.
-- **Built-in LLM SSE Subpath (`stream-json-guard/sse`)** — supports OpenAI Chat/Responses, Anthropic `content_block_delta`, Gemini, or custom event streams, handling split multi-byte UTF-8 chunks safely.
-- **React Hook (`stream-json-guard/react`)** — `useStreamingJson()` with automatic `AbortController` cleanup, `onFieldComplete`, `onComplete`, and `consume()`.
+| Capability | `partial-json` | `best-effort-json-parser` | `stream-json-guard` |
+| --- | :---: | :---: | :---: |
+| Partial JSON parsing | Yes | Yes | Yes |
+| Markdown fence & prose stripping | No | Partial | Yes (`auto` / `strict`) |
+| Per-field completeness (`pending` / `streaming` / `complete`) | No | No | **Yes** |
+| One-time `completedFields` events | No | No | **Yes** |
+| RFC 6902 `patches` & `changedPaths` | No | No | **Yes** |
+| Standard Schema (`Zod` / `Valibot` / `ArkType`) | No | No | **Yes** |
+| OpenAI / Anthropic / Gemini SSE subpath | No | No | **Yes** (`./sse`) |
+| React hook with auto-abort | No | No | **Yes** (`./react`) |
+| Zero runtime dependencies | Yes | Yes | **Yes** |
 
 ---
 
@@ -166,6 +175,19 @@ export function ArticleStream() {
 
 ---
 
+## Try the Local Demo
+
+Run the included token-by-token streaming demo after building:
+
+```bash
+npm run build
+node examples/live-demo.mjs
+```
+
+Also see [examples/nextjs-route-handler.ts](./examples/nextjs-route-handler.ts) for an Edge/Next.js App Router SSE + `streamSseJson` integration example.
+
+---
+
 ## API Summary
 
 ### `stream-json-guard`
@@ -202,9 +224,14 @@ export function ArticleStream() {
 
 ---
 
-## Contributing
+## Roadmap & Contributing
 
-Contributions are welcome! See [CONTRIBUTING.md](./CONTRIBUTING.md) for local setup and high-impact areas (Vue/Svelte/Solid adapters, provider formats, edge-case fixtures).
+Contributions are welcome! Check the open `good first issue` list or [CONTRIBUTING.md](./CONTRIBUTING.md) for high-impact areas:
+
+- `stream-json-guard/vue` composable (`useStreamingJson` for Vue 3)
+- `stream-json-guard/svelte` store (`createStreamingJsonStore` for Svelte 5)
+- `stream-json-guard/solid` primitive (`createStreamingJson` for SolidJS)
+- Additional LLM SSE adapters & real-world edge-case test fixtures
 
 ## License
 
