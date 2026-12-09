@@ -1,0 +1,87 @@
+{
+  "name": "stream-json-guard",
+  "version": "0.1.0",
+  "description": "Zero-dependency incremental streaming JSON parser with path-level completeness tracking, JSON diff patches, SSE LLM adapters, and Standard Schema support.",
+  "keywords": [
+    "json",
+    "streaming",
+    "partial-json",
+    "llm",
+    "ai",
+    "standard-schema",
+    "zod",
+    "sse",
+    "react",
+    "typescript",
+    "zero-dependencies"
+  ],
+  "license": "MIT",
+  "author": "abdosharif (https://github.com/abdosharif)",
+  "homepage": "https://github.com/abdosharif/stream-json-guard#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/abdosharif/stream-json-guard.git"
+  },
+  "bugs": {
+    "url": "https://github.com/abdosharif/stream-json-guard/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./sse": {
+      "types": "./dist/sse.d.ts",
+      "import": "./dist/sse.js",
+      "require": "./dist/sse.cjs"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js",
+      "require": "./dist/react.cjs"
+    }
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepublishOnly": "npm run typecheck && npm run test && npm run build"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.3.0",
+    "jsdom": "^31.0.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.3.1",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8",
+    "zod": "^3.24.1"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
