@@ -5,6 +5,7 @@ export default defineConfig({
     index: 'src/index.ts',
     sse: 'src/sse.ts',
     react: 'src/react.ts',
+    svelte: 'src/svelte.ts',
   },
   format: ['esm', 'cjs'],
   dts: true,
