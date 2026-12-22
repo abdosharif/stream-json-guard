@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](./package.json)
 
-**Zero-dependency incremental streaming JSON parser** with **per-field completeness tracking**, **RFC 6902 JSON diffs**, **LLM SSE adapters**, **React hook**, and **Standard Schema** (`Zod`, `Valibot`, `ArkType`) support.
+**Zero-dependency incremental streaming JSON parser** with **per-field completeness tracking**, **RFC 6902 JSON diffs**, **LLM SSE adapters**, **React hook**, **Svelte store**, and **Standard Schema** (`Zod`, `Valibot`, `ArkType`) support.
 
 Works identically in **Node.js, Deno, Bun, Cloudflare Workers, Vercel Edge, and Browsers**.
 
@@ -35,6 +35,7 @@ Most partial JSON parsers only fix syntax so you can call `JSON.parse()` mid-str
 | Standard Schema (`Zod` / `Valibot` / `ArkType`) | No | No | **Yes** |
 | OpenAI / Anthropic / Gemini SSE subpath | No | No | **Yes** (`./sse`) |
 | React hook with auto-abort | No | No | **Yes** (`./react`) |
+| Svelte readable store | No | No | **Yes** (`./svelte`) |
 | Zero runtime dependencies | Yes | Yes | **Yes** |
 
 ---
@@ -173,6 +174,31 @@ export function ArticleStream() {
 }
 ```
 
+### 6. Svelte 5 Store (`stream-json-guard/svelte`)
+
+```svelte
+<script lang="ts">
+  import { onDestroy } from 'svelte';
+  import { createStreamingJsonStore } from 'stream-json-guard/svelte';
+
+  const article = createStreamingJsonStore<{ title: string }>();
+  onDestroy(article.abort);
+
+  async function demo() {
+    const response = new Response('data: {"title":"Hel\n\ndata: lo"}\n\ndata: [DONE]\n\n');
+    await article.consume(response, { format: 'raw' });
+  }
+</script>
+
+<button onclick={demo}>Stream a title</button>
+<h2>{$article.data?.title ?? 'Waiting'}</h2>
+{#if $article.error}<p>{$article.error.message}</p>{/if}
+```
+
+`$article` is the latest parser snapshot. Each `consume` starts fresh and reads SSE
+by default; pass `{ sse: false }` for plain JSON chunks. For manual input, call
+`article.feed(chunk)` and then `await article.finish()` to finalize validation.
+
 ---
 
 ## Try the Local Demo
@@ -208,6 +234,9 @@ Also see [examples/nextjs-route-handler.ts](./examples/nextjs-route-handler.ts) 
 ### `stream-json-guard/react`
 - `useStreamingJson(options?)` — React >=18 hook managing parser state, diffs, completeness checks, callbacks, and stream abortion.
 
+### `stream-json-guard/svelte`
+- `createStreamingJsonStore(options?)` — readable store accepting `ParseOptions`. `subscribe(run)` immediately calls `run` and returns an unsubscribe function. `abort()` stops stream updates; `reset()` also clears the buffer and publishes an idle snapshot.
+
 ---
 
 ## Options (`ParseOptions`)
@@ -229,7 +258,6 @@ Also see [examples/nextjs-route-handler.ts](./examples/nextjs-route-handler.ts) 
 Contributions are welcome! Check the open `good first issue` list or [CONTRIBUTING.md](./CONTRIBUTING.md) for high-impact areas:
 
 - `stream-json-guard/vue` composable (`useStreamingJson` for Vue 3)
-- `stream-json-guard/svelte` store (`createStreamingJsonStore` for Svelte 5)
 - `stream-json-guard/solid` primitive (`createStreamingJson` for SolidJS)
 - Additional LLM SSE adapters & real-world edge-case test fixtures
 
