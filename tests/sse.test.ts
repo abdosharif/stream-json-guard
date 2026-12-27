@@ -75,6 +75,57 @@ describe('SSE parser & LLM provider adapters', () => {
     expect(last.data).toEqual({ city: 'الرياض', tempC: 24 });
   });
 
+  it('reads Mistral chat deltas and skips non-content frames', () => {
+    const chunk = { event: 'message', data: JSON.stringify({ choices: [{ delta: { content: '{"ok":' } }] }) };
+    expect(extractLlmDelta(chunk, 'mistral')).toBe('{"ok":');
+    expect(extractLlmDelta(chunk)).toBe('{"ok":');
+    expect(extractLlmDelta({ event: 'message', data: '{"choices":[]}' }, 'mistral')).toBeNull();
+    expect(extractLlmDelta({ event: 'message', data: '[DONE]' }, 'mistral')).toBeNull();
+  });
+
+  it('reads Cohere v2 content and tool arguments without emitting lifecycle events', () => {
+    const content = {
+      event: 'content-delta',
+      data: JSON.stringify({ type: 'content-delta', delta: { message: { content: { text: 'true}' } } } }),
+    };
+    const tool = {
+      event: 'tool-call-delta',
+      data: JSON.stringify({ delta: { message: { tool_calls: { function: { arguments: '{"ok":' } } } } }),
+    };
+    for (const format of ['cohere', 'auto'] as const) {
+      expect(extractLlmDelta(content, format)).toBe('true}');
+      expect(extractLlmDelta(tool, format)).toBe('{"ok":');
+      expect(extractLlmDelta({ event: 'message-end', data: '{}' }, format)).toBeNull();
+      expect(extractLlmDelta({ event: 'content-delta', data: '{"delta":null}' }, format)).toBeNull();
+    }
+    expect(extractLlmDelta(content, 'openai')).toBeNull();
+  });
+
+  it('keeps OpenRouter tool arguments when the content delta is empty', () => {
+    const chunk = {
+      event: 'message',
+      data: JSON.stringify({
+        choices: [{ delta: { content: '', tool_calls: [{ function: { arguments: '{"a":1}' } }] } }],
+      }),
+    };
+    expect(extractLlmDelta(chunk, 'openrouter')).toBe('{"a":1}');
+    expect(extractLlmDelta(chunk)).toBe('{"a":1}');
+    const response = { type: 'response.function_call_arguments.delta', delta: 'true}' };
+    expect(extractLlmDelta({ event: 'message', data: JSON.stringify(response) }, 'openrouter')).toBe('true}');
+  });
+
+  it('assembles split Cohere tool argument deltas into one JSON value', async () => {
+    const lines = ['{"city":"', '東京', '"}'].map((argumentsChunk) => {
+      const message = { tool_calls: { function: { arguments: argumentsChunk } } };
+      return `data: ${JSON.stringify({ type: 'tool-call-delta', delta: { message } })}\n\n`;
+    });
+    const snaps = [];
+    for await (const snap of streamSseJson(sseResponse(lines, 2), { format: 'cohere' })) {
+      snaps.push(snap);
+    }
+    expect(snaps.at(-1)).toMatchObject({ complete: true, data: { city: '東京' } });
+  });
+
   it('extracts Anthropic content_block_delta (text & partial_json) and Gemini parts', () => {
     const anthropicText = extractLlmDelta(
       {

@@ -20,7 +20,15 @@ export interface SseEvent {
 }
 
 /** Supported LLM provider SSE payload formats. */
-export type SseFormat = 'auto' | 'openai' | 'anthropic' | 'gemini' | 'raw';
+export type SseFormat =
+  | 'auto'
+  | 'openai'
+  | 'anthropic'
+  | 'gemini'
+  | 'mistral'
+  | 'cohere'
+  | 'openrouter'
+  | 'raw';
 
 /** Supported stream input sources accepted by SSE helpers. */
 export type SseStreamSource = AnyStreamSource;
@@ -161,8 +169,7 @@ export async function* parseSseEvents(
 }
 
 /**
- * Extract the incremental text/JSON delta from an SSE event produced by OpenAI,
- * Anthropic, Gemini, or custom SSE feeds.
+ * Extract incremental text or JSON arguments from a provider's SSE event.
  */
 export function extractLlmDelta(
   event: SseEvent,
@@ -185,12 +192,14 @@ export function extractLlmDelta(
 
   const obj = parsed as Record<string, unknown>;
 
-  if (format === 'openai' || format === 'auto') {
+  const supportsResponsesApi =
+    format === 'openai' || format === 'openrouter' || format === 'auto';
+  if (supportsResponsesApi || format === 'mistral') {
     const choices = obj.choices;
     if (Array.isArray(choices) && choices.length > 0) {
       const first = choices[0] as Record<string, unknown> | undefined;
       const delta = first?.delta as Record<string, unknown> | undefined;
-      if (typeof delta?.content === 'string') {
+      if (typeof delta?.content === 'string' && delta.content.length > 0) {
         return delta.content;
       }
       const toolCalls = delta?.tool_calls;
@@ -201,15 +210,36 @@ export function extractLlmDelta(
           return fn.arguments;
         }
       }
+      if (delta?.content === '') return '';
     }
 
     // OpenAI Responses API delta events
     if (
+      supportsResponsesApi &&
       (obj.type === 'response.output_text.delta' ||
         obj.type === 'response.function_call_arguments.delta') &&
       typeof obj.delta === 'string'
     ) {
       return obj.delta;
+    }
+  }
+
+  if (format === 'cohere' || format === 'auto') {
+    // Cohere v2 identifies the delta in the payload or the SSE event name.
+    const type = obj.type ?? event.event;
+    const delta = obj.delta as {
+      message?: {
+        content?: { text?: unknown };
+        tool_calls?: { function?: { arguments?: unknown } };
+      };
+    } | undefined;
+    if (type === 'content-delta') {
+      const text = delta?.message?.content?.text;
+      if (typeof text === 'string') return text;
+    }
+    if (type === 'tool-call-delta') {
+      const args = delta?.message?.tool_calls?.function?.arguments;
+      if (typeof args === 'string') return args;
     }
   }
 
@@ -262,7 +292,7 @@ export async function* streamSseTokens(
 }
 
 /**
- * Pipe an SSE Response or stream from OpenAI, Anthropic, Gemini, or custom endpoints
+ * Pipe an SSE Response or stream from a supported provider or custom endpoint
  * directly into `guardStream` with live snapshots, completeness tracking, and schema validation.
  */
 export async function* streamSseJson<

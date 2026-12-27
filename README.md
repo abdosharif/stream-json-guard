@@ -33,7 +33,7 @@ Most partial JSON parsers only fix syntax so you can call `JSON.parse()` mid-str
 | One-time `completedFields` events | No | No | **Yes** |
 | RFC 6902 `patches` & `changedPaths` | No | No | **Yes** |
 | Standard Schema (`Zod` / `Valibot` / `ArkType`) | No | No | **Yes** |
-| OpenAI / Anthropic / Gemini SSE subpath | No | No | **Yes** (`./sse`) |
+| OpenAI / Anthropic / Gemini / Mistral / Cohere / OpenRouter SSE subpath | No | No | **Yes** (`./sse`) |
 | React hook with auto-abort | No | No | **Yes** (`./react`) |
 | Zero runtime dependencies | Yes | Yes | **Yes** |
 
@@ -106,7 +106,11 @@ const snap = parsePartialJson('Sure! ```json\n{"name": "Sara", "tags": ["ai"');
 // snap.fields -> { '': 'streaming', name: 'complete', tags: 'streaming', 'tags[0]': 'streaming' }
 ```
 
-### 4. Streaming directly from OpenAI / Anthropic / Gemini SSE (`stream-json-guard/sse`)
+### 4. Streaming provider events (`stream-json-guard/sse`)
+
+`auto` recognizes OpenAI, Anthropic, Gemini, Mistral chat completions, Cohere v2 chat and OpenRouter.
+Set `format` to `'mistral'`, `'cohere'` or `'openrouter'` to select one of the new presets.
+For parallel tool calls, use `extractText` to select the call whose arguments you want to parse.
 
 ```ts
 import { z } from 'zod';
@@ -121,7 +125,7 @@ const WeatherSchema = z.object({
 
 for await (const snap of streamSseJson(res, {
   schema: WeatherSchema,
-  format: 'auto', // supports 'openai' | 'anthropic' | 'gemini' | 'raw' | 'auto'
+  format: 'auto', // or a provider preset, 'raw' for plain SSE data
   emit: 'changes',
 })) {
   console.log(snap.data, snap.fields);
